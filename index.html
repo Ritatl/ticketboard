@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TicketBoard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🎫%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #fff; --line: #dfe1e6; --text: #172b4d; --muted: #6b778c;
+    --accent: #2563eb; --accent-soft: #e6eefe; --danger: #c9372c;
+    --todo: #6b778c; --in_progress: #2563eb; --review: #b45309; --done: #15803d;
+    --low: #6b778c; --medium: #2563eb; --high: #d97706; --critical: #c9372c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 10px 20px; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 0; padding: 7px 12px; border-radius: 6px; cursor: pointer; font: inherit; color: var(--muted); }
+  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .spacer { flex: 1; }
+  .who { color: var(--muted); font-size: 13px; }
+  main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+  button.btn, .btn { background: var(--accent); color: #fff; border: 0; padding: 7px 14px; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 500; text-decoration: none; display: inline-block; }
+  button.btn.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+  button.btn.danger { background: var(--danger); }
+  button.btn.small { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: .55; cursor: wait; }
+  select, input, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); }
+  textarea { width: 100%; resize: vertical; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .toolbar .grow { flex: 1; }
+  .hint { color: var(--muted); font-size: 13px; }
+  a { color: var(--accent); }
+
+  .board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 14px; align-items: start; }
+  .col { background: #ebecf0; border-radius: 10px; padding: 10px; min-height: 200px; }
+  .col.over { outline: 2px dashed var(--accent); background: var(--accent-soft); }
+  .col h3 { margin: 2px 4px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; display: flex; justify-content: space-between; color: var(--muted); }
+  .card { background: var(--panel); border-radius: 8px; padding: 10px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(9,30,66,.2); cursor: pointer; border-left: 4px solid var(--medium); }
+  .card.dragging { opacity: .4; }
+  .card .t { font-weight: 500; margin-bottom: 6px; word-break: break-word; }
+  .card .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .p-low { border-left-color: var(--low); } .p-medium { border-left-color: var(--medium); }
+  .p-high { border-left-color: var(--high); } .p-critical { border-left-color: var(--critical); }
+  .tag { background: #eef0f3; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
+  .tag.bug { background: #fde8e6; color: var(--danger); } .tag.story { background: #e3f6e9; color: var(--done); }
+  .tag.overdue { background: #fde8e6; color: var(--danger); }
+  .avatar { background: var(--accent); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; margin-left: auto; flex: none; }
+  .key { color: var(--muted); font-size: 12px; }
+
+  .section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; }
+  .section > .head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .section > .head h3 { margin: 0; font-size: 15px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eef0f3; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .badge.active { background: #e3f6e9; color: var(--done); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #f0f1f3; cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: #fafbfc; }
+  .row .title { flex: 1; word-break: break-word; }
+  .row select { font-size: 12px; padding: 3px 4px; }
+  .empty { padding: 14px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .s-todo { background: var(--todo); } .s-in_progress { background: var(--in_progress); } .s-review { background: var(--review); } .s-done { background: var(--done); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .panel h3 { margin: 0 0 12px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #f0f1f3; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; border-radius: 5px; background: #eef0f3; overflow: hidden; display: flex; }
+  .bar > span { display: block; height: 100%; }
+  .stat { display: flex; gap: 10px; align-items: center; margin: 7px 0; }
+  .stat .label { width: 110px; } .stat .bar { flex: 1; } .stat .val { width: 90px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  svg text { font-size: 11px; fill: var(--muted); }
+
+  dialog { border: 0; border-radius: 12px; padding: 0; width: min(760px, 96vw); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(9,30,66,.5); }
+  .dlg-body { padding: 20px 22px; max-height: 88vh; overflow: auto; }
+  .dlg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+  .dlg-grid select, .dlg-grid input { width: 100%; }
+  .dlg-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .comment, .log { background: #f7f8f9; border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 10px; align-items: flex-start; }
+  .comment .body { flex: 1; white-space: pre-wrap; word-break: break-word; }
+  .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+  .x:hover { color: var(--danger); }
+  h4 { margin: 18px 0 6px; font-size: 13px; }
+  .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .settings { max-width: 640px; margin: 0 auto; }
+  .settings ol { padding-left: 20px; } .settings li { margin-bottom: 6px; }
+  .settings input { width: 100%; }
+  code { background: #eef0f3; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff; padding: 9px 16px; border-radius: 8px; display: none; z-index: 20; max-width: 90vw; }
+  @media (max-width: 900px) { .board { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎫 TicketBoard</h1>
+  <nav id="nav">
+    <button data-view="board">Board</button>
+    <button data-view="backlog">Backlog &amp; Sprints</button>
+    <button data-view="reports">Reports</button>
+    <button data-view="team">Team</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+  <button class="btn secondary small" id="refresh" title="Reload from GitHub">⟳ Refresh</button>
+  <button class="btn secondary small" id="settingsBtn" title="Connection settings">⚙</button>
+  <button class="btn" id="newTicket">+ New ticket</button>
+</header>
+<main id="main"></main>
+<dialog id="dlg"><div class="dlg-body" id="dlgBody"></div></dialog>
+<div id="toast"></div>
+
+<script>
+/* TicketBoard – runs entirely in the browser and stores everything in GitHub:
+   Issues = tickets, Milestones = sprints, issue comments = comments and time logs.
+   Extra data (estimate, due date) is kept in a hidden HTML comment at the end of the issue text. */
+const STATUSES = [['todo','To do'],['in_progress','In progress'],['review','Review'],['done','Done']];
+const TYPES = ['task','bug','story'];
+const PRIORITIES = ['low','medium','high','critical'];
+const LABEL_COLORS = { 'status:todo':'6b778c','status:in-progress':'2563eb','status:review':'b45309',
+  'type:task':'6b778c','type:bug':'c9372c','type:story':'15803d',
+  'priority:low':'9aa5b8','priority:medium':'2563eb','priority:high':'d97706','priority:critical':'c9372c' };
+const S = { members: [], sprints: [], tickets: [], timelogs: {}, user: null, view: 'board', boardSprint: 'active', boardAssignee: '', reportSprint: '' };
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmtH = (n) => (Math.round((n || 0) * 100) / 100).toString() + 'h';
+const initials = (n) => (n || '?').slice(0, 2).toUpperCase();
+const statusLabel = (s) => (STATUSES.find((x) => x[0] === s) || [, s])[1];
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const me = () => S.user?.login || '';
+
+// ---------- GitHub API layer ----------
+const getCfg = () => { try { return JSON.parse(localStorage.getItem('tb_cfg') || 'null'); } catch { return null; } };
+const repoPath = () => '/repos/' + getCfg().repo;
+
+async function gh(method, path, body) {
+  const c = getCfg();
+  const res = await fetch((c.api || 'https://api.github.com') + path, {
+    method, cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token, 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    let msg = data.message || res.statusText;
+    if (res.status === 401) msg = 'GitHub rejected the token. Check the connection settings (⚙).';
+    else if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') msg = 'GitHub rate limit reached. Try again in a few minutes.';
+    else if (res.status === 404) msg = 'Not found. Check the repository name and that the token has access to it.';
+    toast(msg); throw new Error(msg);
+  }
+  return data;
+}
+async function ghAll(path) {
+  let out = [];
+  for (let page = 1; page <= 30; page++) {
+    const d = await gh('GET', `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
+    out = out.concat(d);
+    if (d.length < 100) break;
+  }
+  return out;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 5000); }
+
+// hidden metadata at the end of issue / milestone text:  <!-- tb:{"est":4} -->
+const META_RE = /\n*<!-- tb:(\{.*?\}) -->\s*$/s;
+const TIME_RE = /<!-- tb-time:(\{.*?\}) -->/s;
+function parseBody(b) {
+  b = b || ''; let meta = {};
+  const m = META_RE.exec(b);
+  if (m) { try { meta = JSON.parse(m[1]); } catch {} b = b.slice(0, m.index); }
+  return { text: b.trim(), meta };
+}
+function buildBody(text, obj) {
+  const clean = Object.fromEntries(Object.entries(obj).filter(([, v]) => v));
+  return text.trim() + (Object.keys(clean).length ? `\n\n<!-- tb:${JSON.stringify(clean)} -->` : '');
+}
+
+function toTicket(i, timelogs, counts) {
+  const { text, meta } = parseBody(i.body);
+  const names = (i.labels || []).map((l) => (typeof l === 'string' ? l : l.name));
+  const pick = (prefix, list, d) => { const l = names.find((n) => n.startsWith(prefix)); const v = l && l.slice(prefix.length).replace('-', '_'); return list.includes(v) ? v : d; };
+  const logs = timelogs[i.number] || [];
+  const assignee = i.assignees?.[0]?.login || i.assignee?.login || null;
+  return {
+    id: i.number, title: i.title, description: text,
+    type: pick('type:', TYPES, 'task'), priority: pick('priority:', PRIORITIES, 'medium'),
+    status: i.state === 'closed' ? 'done' : pick('status:', ['todo', 'in_progress', 'review'], 'todo'),
+    assignee_id: assignee, assignee, sprint_id: i.milestone?.number || null,
+    estimate: Number(meta.est) || 0, due_date: meta.due || '',
+    labels: names.filter((n) => !/^(status|type|priority):/.test(n)).join(', '),
+    logged: logs.reduce((a, l) => a + l.hours, 0), comment_count: counts[i.number] || 0,
+    done_at: i.closed_at, created_at: i.created_at, url: i.html_url,
+  };
+}
+function toSprint(m) {
+  const { text, meta } = parseBody(m.description);
+  return { id: m.number, name: m.title, goal: text, start_date: meta.start || '', end_date: m.due_on ? m.due_on.slice(0, 10) : '',
+    state: m.state === 'closed' ? 'completed' : (meta.active ? 'active' : 'planned') };
+}
+function parseComments(list) {
+  const timelogs = {}, counts = {};
+  for (const c of list) {
+    const n = Number(c.issue_url.split('/').pop());
+    const m = TIME_RE.exec(c.body || '');
+    if (m) {
+      let j = {}; try { j = JSON.parse(m[1]); } catch {}
+      (timelogs[n] ||= []).push({ id: c.id, member: c.user?.login || '?', hours: Number(j.h) || 0, log_date: j.d || c.created_at.slice(0, 10), note: j.n || '' });
+    } else counts[n] = (counts[n] || 0) + 1;
+  }
+  return { timelogs, counts };
+}
+
+let loading = false;
+async function load(silent = false) {
+  if (!getCfg()) return renderSettings();
+  if (loading) return; loading = true;
+  const btn = $('#refresh'); btn.disabled = true;
+  try {
+    const r = repoPath();
+    if (!S.user) S.user = await gh('GET', '/user');
+    const [members, miles, issues, comments] = await Promise.all([
+      ghAll(`${r}/assignees`), ghAll(`${r}/milestones?state=all`), ghAll(`${r}/issues?state=all`), ghAll(`${r}/issues/comments`)]);
+    const { timelogs, counts } = parseComments(comments);
+    S.members = members.map((m) => ({ id: m.login, name: m.login }));
+    S.sprints = miles.map(toSprint).sort((a, b) => b.id - a.id);
+    S.timelogs = timelogs;
+    S.tickets = issues.filter((i) => !i.pull_request).map((i) => toTicket(i, timelogs, counts));
+    $('#who').textContent = '👤 ' + S.user.login + ' · ' + getCfg().repo;
+    if (!(silent && $('#dlg').open)) render();
+  } catch (e) { if (!silent) { S.user = null; if (/token|Not found/.test(e.message)) renderSettings(); } }
+  finally { loading = false; btn.disabled = false; }
+}
+
+// ---------- writes ----------
+function ticketFields(t) { return { title: t.title, description: t.description, type: t.type, priority: t.priority, status: t.status, assignee_id: t.assignee_id, sprint_id: t.sprint_id, estimate: t.estimate, due_date: t.due_date, labels: t.labels }; }
+async function saveTicket(id, f) {
+  const title = (f.title || '').trim();
+  if (!title) { toast('Title is required'); throw new Error('title'); }
+  const labels = [];
+  if (f.status !== 'done') labels.push('status:' + f.status.replace('_', '-'));
+  labels.push('type:' + f.type, 'priority:' + f.priority);
+  labels.push(...(f.labels || '').split(',').map((s) => s.trim()).filter(Boolean));
+  const body = { title, body: buildBody(f.description || '', { est: Number(f.estimate) || 0, due: f.due_date }), labels, assignees: f.assignee_id ? [f.assignee_id] : [] };
+  if (id) {
+    body.milestone = f.sprint_id ? Number(f.sprint_id) : null;
+    body.state = f.status === 'done' ? 'closed' : 'open';
+    if (f.status === 'done') body.state_reason = 'completed';
+    return gh('PATCH', `${repoPath()}/issues/${id}`, body);
+  }
+  if (f.sprint_id) body.milestone = Number(f.sprint_id);
+  const created = await gh('POST', `${repoPath()}/issues`, body);
+  if (f.status === 'done') await gh('PATCH', `${repoPath()}/issues/${created.number}`, { state: 'closed', state_reason: 'completed' });
+  return created;
+}
+async function saveSprint(id, s) {
+  const body = { title: s.name.trim(), description: buildBody(s.goal || '', { start: s.start_date, active: s.state === 'active' }), state: s.state === 'completed' ? 'closed' : 'open' };
+  if (!body.title) { toast('Name is required'); throw new Error('name'); }
+  if (s.end_date) body.due_on = s.end_date + 'T12:00:00Z'; else if (id) body.due_on = null;
+  return id ? gh('PATCH', `${repoPath()}/milestones/${id}`, body) : gh('POST', `${repoPath()}/milestones`, body);
+}
+
+// ---------- navigation ----------
+$('#nav').onclick = (e) => { const v = e.target.dataset.view; if (v) { S.view = v; getCfg() ? render() : renderSettings(); } };
+$('#newTicket').onclick = () => (getCfg() ? openTicket(null) : renderSettings());
+$('#refresh').onclick = () => load();
+$('#settingsBtn').onclick = () => renderSettings();
+
+function render() {
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === S.view));
+  ({ board: renderBoard, backlog: renderBacklog, reports: renderReports, team: renderTeam })[S.view]();
+}
+
+// ---------- settings / connect ----------
+function renderSettings() {
+  const c = getCfg() || {};
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.remove('active'));
+  $('#main').innerHTML = `<div class="panel settings"><h3>Connect to GitHub</h3>
+    <p>TicketBoard keeps all tickets in a GitHub repository (Issues and Milestones), so everyone with access sees the same data. You need a repository and a personal access token:</p>
+    <ol>
+      <li>Create (or pick) a repository for the project's tickets and add your teammates as collaborators.</li>
+      <li>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>: choose <b>Only select repositories</b> → your repo, and under <b>Repository permissions</b> set <b>Issues: Read and write</b> (Metadata: Read is added automatically).</li>
+      <li>Every teammate creates their own token the same way, so comments and time logs carry their own name.</li>
+    </ol>
+    <label>Repository (owner/name)</label><input id="cRepo" placeholder="my-team/project-tickets" value="${esc(c.repo || '')}">
+    <label style="margin-top:10px">Personal access token</label><input id="cToken" type="password" placeholder="github_pat_…" value="${esc(c.token || '')}" autocomplete="off">
+    <p class="hint">The token is stored only in this browser (localStorage). Don't use TicketBoard on a shared computer without disconnecting afterwards.</p>
+    <div class="dlg-actions"><button class="btn" id="cSave">Connect</button>
+      ${c.repo ? '<button class="btn secondary" id="cOff">Disconnect</button>' : ''}</div></div>`;
+  $('#cSave').onclick = async () => {
+    const repo = $('#cRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), token = $('#cToken').value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return toast('Enter the repository as owner/name and paste your token.');
+    localStorage.setItem('tb_cfg', JSON.stringify({ ...c, repo, token })); S.user = null;
+    try {
+      await gh('GET', '/repos/' + repo);
+      S.user = await gh('GET', '/user'); S.view = 'board'; await load();
+    } catch { /* toast already shown */ }
+  };
+  if (c.repo) $('#cOff').onclick = () => { localStorage.removeItem('tb_cfg'); S.user = null; S.tickets = []; $('#who').textContent = ''; renderSettings(); };
+}
+
+// ---------- ticket helpers ----------
+function sprintOptions(sel, withNone = 'Backlog') {
+  return `<option value="">${withNone}</option>` + S.sprints.filter((s) => s.state !== 'completed' || String(s.id) === String(sel))
+    .map((s) => `<option value="${s.id}" ${String(s.id) === String(sel) ? 'selected' : ''}>${esc(s.name)}${s.state === 'active' ? ' (active)' : ''}</option>`).join('');
+}
+const memberOptions = (sel) => '<option value="">Unassigned</option>' + S.members.map((m) => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
+const isOverdue = (t) => t.due_date && t.status !== 'done' && t.due_date < todayStr();
+
+function cardHtml(t) {
+  return `<div class="card p-${t.priority}" draggable="true" data-id="${t.id}">
+    <div class="t">${esc(t.title)}</div>
+    <div class="meta">
+      <span class="key">#${t.id}</span>
+      ${t.type !== 'task' ? `<span class="tag ${t.type}">${t.type}</span>` : ''}
+      ${t.labels ? t.labels.split(',').map((l) => `<span class="tag">${esc(l.trim())}</span>`).join('') : ''}
+      ${t.due_date ? `<span class="tag ${isOverdue(t) ? 'overdue' : ''}">📅 ${esc(t.due_date)}</span>` : ''}
+      ${t.estimate ? `<span title="logged / estimate">⏱ ${fmtH(t.logged)} / ${fmtH(t.estimate)}</span>` : (t.logged ? `<span>⏱ ${fmtH(t.logged)}</span>` : '')}
+      ${t.comment_count ? `<span>💬 ${t.comment_count}</span>` : ''}
+      ${t.assignee ? `<span class="avatar" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>` : ''}
+    </div></div>`;
+}
+
+// ---------- board ----------
+function renderBoard() {
+  const active = S.sprints.find((s) => s.state === 'active');
+  if (S.boardSprint === 'active' && !active) S.boardSprint = 'all';
+  let list = S.tickets;
+  if (S.boardSprint === 'active') list = list.filter((t) => t.sprint_id === active.id);
+  else if (S.boardSprint !== 'all') list = list.filter((t) => String(t.sprint_id) === String(S.boardSprint));
+  if (S.boardAssignee) list = list.filter((t) => t.assignee_id === S.boardAssignee);
+  const prio = { critical: 0, high: 1, medium: 2, low: 3 };
+  list = [...list].sort((a, b) => prio[a.priority] - prio[b.priority] || b.id - a.id);
+
+  $('#main').innerHTML = `
+    <div class="toolbar">
+      <div><label>Show</label><select id="fSprint">
+        ${active ? `<option value="active" ${S.boardSprint === 'active' ? 'selected' : ''}>Active sprint: ${esc(active.name)}</option>` : ''}
+        <option value="all" ${S.boardSprint === 'all' ? 'selected' : ''}>All tickets</option>
+        ${S.sprints.map((s) => `<option value="${s.id}" ${String(s.id) === String(S.boardSprint) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+      </select></div>
+      <div><label>Assignee</label><select id="fAssignee"><option value="">Everyone</option>
+        ${S.members.map((m) => `<option value="${esc(m.id)}" ${m.id === S.boardAssignee ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></div>
+      <div class="grow"></div>
+      <span class="hint">Drag cards between columns to change their status.</span>
+    </div>
+    <div class="board">
+      ${STATUSES.map(([k, label]) => {
+        const items = list.filter((t) => t.status === k);
+        return `<div class="col" data-status="${k}"><h3><span><span class="dot s-${k}"></span> ${label}</span><span>${items.length}</span></h3>${items.map(cardHtml).join('')}</div>`;
+      }).join('')}
+    </div>`;
+  $('#fSprint').onchange = (e) => { S.boardSprint = e.target.value; render(); };
+  $('#fAssignee').onchange = (e) => { S.boardAssignee = e.target.value; render(); };
+  bindCards();
+}
+function bindCards() {
+  document.querySelectorAll('.card').forEach((c) => {
+    c.onclick = () => openTicket(Number(c.dataset.id));
+    c.ondragstart = (e) => { e.dataTransfer.setData('text/plain', c.dataset.id); c.classList.add('dragging'); };
+    c.ondragend = () => c.classList.remove('dragging');
+  });
+  document.querySelectorAll('.col').forEach((col) => {
+    col.ondragover = (e) => { e.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = () => col.classList.remove('over');
+    col.ondrop = async (e) => {
+      e.preventDefault(); col.classList.remove('over');
+      const t = S.tickets.find((x) => x.id === Number(e.dataTransfer.getData('text/plain')));
+      if (t && t.status !== col.dataset.status) {
+        t.status = col.dataset.status; renderBoard(); // optimistic
+        try { await saveTicket(t.id, ticketFields(t)); } catch {}
+        await load(true);
+      }
+    };
+  });
+}
+
+// ---------- backlog & sprints ----------
+function rowHtml(t) {
+  return `<div class="row" data-id="${t.id}">
+    <span class="dot s-${t.status}" title="${statusLabel(t.status)}"></span>
+    <span class="key">#${t.id}</span>
+    ${t.type !== 'task' ? `<span class="tag ${t.type}">${t.type}</span>` : ''}
+    <span class="title">${esc(t.title)}</span>
+    <span class="tag" style="color:var(--${t.priority})">${t.priority}</span>
+    ${t.estimate ? `<span class="hint">${fmtH(t.estimate)}</span>` : ''}
+    ${t.assignee ? `<span class="avatar" style="margin-left:0" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>` : ''}
+    <select data-move="${t.id}" title="Move to sprint">${sprintOptions(t.sprint_id)}</select>
+  </div>`;
+}
+function renderBacklog() {
+  const order = { active: 0, planned: 1, completed: 2 };
+  const sprints = [...S.sprints].sort((a, b) => order[a.state] - order[b.state] || b.id - a.id);
+  const sec = (s) => {
+    const items = S.tickets.filter((t) => t.sprint_id === s.id);
+    const est = items.reduce((a, t) => a + t.estimate, 0);
+    const done = items.filter((t) => t.status === 'done').length;
+    return `<div class="section"><div class="head">
+        <h3>${esc(s.name)}</h3><span class="badge ${s.state}">${s.state}</span>
+        <span class="hint">${s.start_date ? esc(s.start_date) + ' → ' + esc(s.end_date || '?') : 'no dates set'} · ${items.length} tickets (${done} done) · ${fmtH(est)} est.</span>
+        ${s.goal ? `<span class="hint">· Goal: ${esc(s.goal)}</span>` : ''}
+        <span class="spacer"></span>
+        ${s.state === 'planned' ? `<button class="btn small" data-sprint-act="start" data-id="${s.id}">Start sprint</button>` : ''}
+        ${s.state === 'active' ? `<button class="btn small" data-sprint-act="complete" data-id="${s.id}">Complete sprint</button>` : ''}
+        <button class="btn small secondary" data-sprint-act="edit" data-id="${s.id}">Edit</button>
+        <button class="btn small secondary" data-sprint-act="delete" data-id="${s.id}">Delete</button>
+      </div>${items.length ? items.map(rowHtml).join('') : '<div class="empty">No tickets in this sprint. Move some here from the backlog.</div>'}</div>`;
+  };
+  const backlog = S.tickets.filter((t) => !t.sprint_id);
+  $('#main').innerHTML = `
+    <div class="toolbar"><button class="btn" id="newSprint">+ New sprint</button><span class="hint">Sprints are GitHub Milestones. Completing a sprint sends unfinished tickets back to the backlog.</span></div>
+    ${sprints.map(sec).join('')}
+    <div class="section"><div class="head"><h3>Backlog</h3><span class="hint">${backlog.length} tickets · ${fmtH(backlog.reduce((a, t) => a + t.estimate, 0))} est.</span></div>
+      ${backlog.length ? backlog.map(rowHtml).join('') : '<div class="empty">The backlog is empty. Create a ticket with “+ New ticket”.</div>'}</div>`;
+  $('#newSprint').onclick = () => openSprint(null);
+  document.querySelectorAll('.row').forEach((r) => (r.onclick = (e) => { if (e.target.tagName !== 'SELECT') openTicket(Number(r.dataset.id)); }));
+  document.querySelectorAll('[data-move]').forEach((sel) => (sel.onchange = async (e) => {
+    const t = S.tickets.find((x) => x.id === Number(sel.dataset.move));
+    try { await saveTicket(t.id, { ...ticketFields(t), sprint_id: e.target.value || null }); } catch {}
+    await load();
+  }));
+  document.querySelectorAll('[data-sprint-act]').forEach((b) => (b.onclick = async () => {
+    const id = Number(b.dataset.id), act = b.dataset.sprintAct, s = S.sprints.find((x) => x.id === id);
+    try {
+      if (act === 'edit') return openSprint(s);
+      if (act === 'start') {
+        if (S.sprints.some((x) => x.state === 'active')) return toast('Another sprint is already active. Complete it first.');
+        const start = s.start_date || todayStr();
+        let end = s.end_date; if (!end) { const d = new Date(start); d.setDate(d.getDate() + 14); end = d.toISOString().slice(0, 10); }
+        await saveSprint(id, { ...s, state: 'active', start_date: start, end_date: end }); S.boardSprint = 'active';
+      } else if (act === 'complete') {
+        if (!confirm('Complete this sprint? Unfinished tickets move back to the backlog.')) return;
+        for (const t of S.tickets.filter((t) => t.sprint_id === id && t.status !== 'done')) await saveTicket(t.id, { ...ticketFields(t), sprint_id: null });
+        await saveSprint(id, { ...s, state: 'completed' });
+      } else if (act === 'delete') {
+        if (!confirm('Delete this sprint? Its tickets move back to the backlog.')) return;
+        await gh('DELETE', `${repoPath()}/milestones/${id}`);
+      }
+    } catch { /* toast shown */ }
+    await load();
+  }));
+}
+function openSprint(s) {
+  $('#dlgBody').innerHTML = `<h3 style="margin-top:0">${s ? 'Edit sprint' : 'New sprint'}</h3>
+    <label>Name</label><input id="sName" style="width:100%" value="${esc(s?.name || 'Sprint ' + (S.sprints.length + 1))}">
+    <div class="dlg-grid"><div><label>Start</label><input type="date" id="sStart" value="${esc(s?.start_date || '')}"></div>
+    <div><label>End</label><input type="date" id="sEnd" value="${esc(s?.end_date || '')}"></div></div>
+    <label>Goal</label><textarea id="sGoal" rows="2">${esc(s?.goal || '')}</textarea>
+    <div class="dlg-actions"><button class="btn" id="sSave">Save</button><button class="btn secondary" id="sCancel">Cancel</button></div>`;
+  $('#dlg').showModal();
+  $('#sCancel').onclick = () => $('#dlg').close();
+  $('#sSave').onclick = async () => {
+    try { await saveSprint(s?.id, { name: $('#sName').value, goal: $('#sGoal').value, start_date: $('#sStart').value, end_date: $('#sEnd').value, state: s?.state || 'planned' }); }
+    catch { return; }
+    $('#dlg').close(); await load();
+  };
+}
+
+// ---------- reports (computed in the browser) ----------
+function computeReport(sprintId) {
+  const sprint = sprintId ? S.sprints.find((s) => String(s.id) === String(sprintId))
+    : (S.sprints.find((s) => s.state === 'active') || S.sprints[0] || null);
+  const tix = sprint ? S.tickets.filter((t) => t.sprint_id === sprint.id) : S.tickets;
+  const byStatus = STATUSES.map(([k]) => { const l = tix.filter((t) => t.status === k); return { status: k, count: l.length, estimate: l.reduce((a, t) => a + t.estimate, 0) }; });
+  const mem = {};
+  for (const t of tix) {
+    const k = t.assignee || 'Unassigned'; const m = (mem[k] ||= { member: k, tickets: 0, done: 0, estimate: 0, logged: 0 });
+    m.tickets++; m.estimate += t.estimate; m.logged += t.logged; if (t.status === 'done') m.done++;
+  }
+  const hours = {};
+  for (const t of tix) for (const l of S.timelogs[t.id] || []) hours[l.member] = (hours[l.member] || 0) + l.hours;
+  const timeByPerson = Object.entries(hours).map(([member, h]) => ({ member, hours: h })).sort((a, b) => b.hours - a.hours);
+  const topTickets = tix.filter((t) => t.logged > 0).sort((a, b) => b.logged - a.logged).slice(0, 10);
+  const burndown = [];
+  if (sprint && sprint.start_date && sprint.end_date) {
+    const total = tix.reduce((a, t) => a + t.estimate, 0);
+    const start = new Date(sprint.start_date), end = new Date(sprint.end_date);
+    const stop = new Date(Math.min(end.getTime(), Date.now()));
+    const days = Math.max(1, Math.round((end - start) / 864e5));
+    let i = 0;
+    for (const d = new Date(start); d <= stop && i < 400; d.setDate(d.getDate() + 1), i++) {
+      const day = d.toISOString().slice(0, 10);
+      burndown.push({ date: day, remaining: tix.filter((t) => !(t.done_at && t.done_at.slice(0, 10) <= day)).reduce((a, t) => a + t.estimate, 0), ideal: Math.max(0, total - (total * i) / days) });
+    }
+    for (const d = new Date(stop); d < end && i < 400; i++) {
+      d.setDate(d.getDate() + 1);
+      burndown.push({ date: d.toISOString().slice(0, 10), remaining: null, ideal: Math.max(0, total - (total * i) / days) });
+    }
+  }
+  return { sprint, byStatus, byMember: Object.values(mem).sort((a, b) => a.member.localeCompare(b.member)), timeByPerson, topTickets, burndown };
+}
+function renderReports() {
+  const r = computeReport(S.reportSprint);
+  const colors = { todo: 'var(--todo)', in_progress: 'var(--in_progress)', review: 'var(--review)', done: 'var(--done)' };
+  const count = r.byStatus.reduce((a, x) => a + x.count, 0), total = count || 1;
+  const get = (k) => r.byStatus.find((x) => x.status === k);
+  const totalEst = r.byStatus.reduce((a, x) => a + x.estimate, 0);
+  const totalLogged = r.timeByPerson.reduce((a, x) => a + x.hours, 0);
+  $('#main').innerHTML = `
+    <div class="toolbar"><div><label>Scope</label><select id="rSprint"><option value="">Active / latest sprint</option>
+      ${S.sprints.map((s) => `<option value="${s.id}" ${String(s.id) === String(S.reportSprint) ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
+      <span class="hint">${r.sprint ? 'Showing: ' + esc(r.sprint.name) : 'No sprints yet – showing all tickets'}</span></div>
+    <div class="grid2">
+      <div class="panel"><h3>Progress by status</h3>
+        <div class="bar" style="height:14px;margin-bottom:12px">${STATUSES.map(([k]) => `<span style="width:${(get(k).count / total) * 100}%;background:${colors[k]}"></span>`).join('')}</div>
+        ${STATUSES.map(([k, l]) => `<div class="stat"><span class="label"><span class="dot s-${k}"></span> ${l}</span><span class="val" style="flex:1;text-align:left">${get(k).count} tickets</span><span class="val">${fmtH(get(k).estimate)} est.</span></div>`).join('')}
+        <div class="stat" style="border-top:1px solid var(--line);padding-top:8px"><span class="label"><b>Total</b></span><span class="val" style="flex:1;text-align:left">${count} tickets</span><span class="val" style="width:auto">${fmtH(totalEst)} est. / ${fmtH(totalLogged)} logged</span></div>
+      </div>
+      <div class="panel"><h3>Burndown (remaining estimate, hours)</h3>${burndownSvg(r.burndown)}</div>
+      <div class="panel"><h3>Workload per person</h3>
+        <table><tr><th>Member</th><th class="n">Tickets</th><th class="n">Done</th><th class="n">Estimate</th><th class="n">Logged</th></tr>
+        ${r.byMember.map((m) => `<tr><td>${esc(m.member)}</td><td class="n">${m.tickets}</td><td class="n">${m.done}</td><td class="n">${fmtH(m.estimate)}</td><td class="n">${fmtH(m.logged)}</td></tr>`).join('') || '<tr><td colspan="5" class="hint">No data yet</td></tr>'}</table></div>
+      <div class="panel"><h3>Time tracked</h3>
+        ${r.timeByPerson.length ? (() => { const max = Math.max(...r.timeByPerson.map((x) => x.hours)); return r.timeByPerson.map((x) => `<div class="stat"><span class="label">${esc(x.member)}</span><div class="bar"><span style="width:${(x.hours / max) * 100}%;background:var(--accent)"></span></div><span class="val">${fmtH(x.hours)}</span></div>`).join(''); })() : '<div class="hint">No time logged yet. Open a ticket and use “Log time”.</div>'}
+        ${r.topTickets.length ? `<h4>Most time spent</h4><table>${r.topTickets.map((t) => `<tr><td><span class="key">#${t.id}</span> ${esc(t.title)}</td><td class="n">${fmtH(t.logged)}${t.estimate ? ' / ' + fmtH(t.estimate) : ''}</td></tr>`).join('')}</table>` : ''}
+      </div>
+    </div>`;
+  $('#rSprint').onchange = (e) => { S.reportSprint = e.target.value; renderReports(); };
+}
+function burndownSvg(data) {
+  if (!data.length) return '<div class="hint">Burndown needs an active sprint with start and end dates and estimated tickets.</div>';
+  const W = 520, H = 220, p = { l: 36, r: 10, t: 10, b: 26 };
+  const max = Math.max(1, ...data.map((d) => Math.max(d.ideal, d.remaining ?? 0)));
+  const x = (i) => p.l + (data.length === 1 ? 0 : (i * (W - p.l - p.r)) / (data.length - 1));
+  const y = (v) => p.t + (1 - v / max) * (H - p.t - p.b);
+  const line = (key) => data.map((d, i) => (d[key] == null ? null : `${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`)).filter(Boolean).join(' ');
+  const step = Math.ceil(data.length / 7);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Burndown chart">
+    ${[0, 0.5, 1].map((f) => `<line x1="${p.l}" x2="${W - p.r}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="#e5e7eb"/><text x="${p.l - 6}" y="${y(max * f) + 4}" text-anchor="end">${Math.round(max * f * 10) / 10}</text>`).join('')}
+    <polyline points="${line('ideal')}" fill="none" stroke="#9aa5b8" stroke-width="2" stroke-dasharray="5 4"/>
+    <polyline points="${line('remaining')}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    ${data.map((d, i) => (i % step === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(d.date.slice(5))}</text>` : '')).join('')}
+  </svg><div class="hint"><span style="color:var(--accent)">━</span> actual &nbsp; <span>┅</span> ideal</div>`;
+}
+
+// ---------- team ----------
+function renderTeam() {
+  const c = getCfg();
+  $('#main').innerHTML = `<div class="panel" style="max-width:560px"><h3>Team members</h3>
+    <p class="hint">These are the collaborators of <b>${esc(c.repo)}</b>. To add someone, invite them under the repository's <a href="https://github.com/${esc(c.repo)}/settings/access" target="_blank" rel="noopener">Settings → Collaborators</a>.</p>
+    ${S.members.map((m) => `<div class="row" style="cursor:default"><span class="avatar" style="margin:0">${esc(initials(m.name))}</span><span class="title">${esc(m.name)}</span></div>`).join('') || '<div class="empty">No collaborators found.</div>'}
+    <h4>Labels</h4>
+    <p class="hint">TicketBoard uses labels <code>status:…</code>, <code>type:…</code> and <code>priority:…</code>. They are created automatically when needed; you can also create them now with nice colors.</p>
+    <button class="btn secondary" id="mkLabels">Create standard labels</button> <span id="mkRes" class="hint"></span></div>`;
+  $('#mkLabels').onclick = async (e) => {
+    e.target.disabled = true; let made = 0;
+    for (const [name, color] of Object.entries(LABEL_COLORS)) {
+      try { await fetch((c.api || 'https://api.github.com') + repoPath() + '/labels', { method: 'POST', headers: { Authorization: 'Bearer ' + c.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify({ name, color }) }).then((r) => { if (r.ok) made++; }); } catch {}
+    }
+    $('#mkRes').textContent = made ? `Created ${made} labels.` : 'All labels already exist.'; e.target.disabled = false;
+  };
+}
+
+// ---------- ticket dialog ----------
+async function openTicket(id) {
+  let t = { title: '', description: '', type: 'task', priority: 'medium', status: 'todo', assignee_id: null, sprint_id: null, estimate: 0, due_date: '', labels: '', logged: 0 };
+  let comments = [], logs = [];
+  if (id) {
+    const base = S.tickets.find((x) => x.id === id);
+    if (!base) return toast('Ticket not found – try Refresh.');
+    t = base;
+    try {
+      const list = await ghAll(`${repoPath()}/issues/${id}/comments`);
+      for (const c of list) { const m = TIME_RE.exec(c.body || ''); if (m) { let j = {}; try { j = JSON.parse(m[1]); } catch {} logs.push({ id: c.id, member: c.user?.login, hours: Number(j.h) || 0, log_date: j.d || c.created_at.slice(0, 10), note: j.n || '' }); } else comments.push(c); }
+    } catch { return; }
+    logs.sort((a, b) => b.log_date.localeCompare(a.log_date));
+  } else {
+    const a = S.sprints.find((s) => s.state === 'active'); if (a && S.view === 'board') t = { ...t, sprint_id: a.id };
+    if (S.members.some((m) => m.id === me())) t = { ...t, assignee_id: me() };
+  }
+  const logged = logs.reduce((a, l) => a + l.hours, 0);
+  const opts = (list, cur) => list.map((v) => `<option ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
+  $('#dlgBody').innerHTML = `
+    <div class="inline" style="justify-content:space-between"><b class="key">${id ? '#' + id + ` · <a href="${esc(t.url)}" target="_blank" rel="noopener">open on GitHub ↗</a>` : 'New ticket'}</b><button class="x" id="tClose" title="Close">✕</button></div>
+    <label style="margin-top:8px">Title</label><input id="tTitle" style="width:100%;font-size:16px;font-weight:600" value="${esc(t.title)}" placeholder="What needs to be done?">
+    <label style="margin-top:10px">Description</label><textarea id="tDesc" rows="4">${esc(t.description)}</textarea>
+    <div class="dlg-grid">
+      <div><label>Status</label><select id="tStatus">${STATUSES.map(([k, l]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div><label>Type</label><select id="tType">${opts(TYPES, t.type)}</select></div>
+      <div><label>Priority</label><select id="tPrio">${opts(PRIORITIES, t.priority)}</select></div>
+      <div><label>Assignee</label><select id="tAssignee">${memberOptions(t.assignee_id)}</select></div>
+      <div><label>Sprint</label><select id="tSprint">${sprintOptions(t.sprint_id)}</select></div>
+      <div><label>Estimate (hours)</label><input id="tEst" type="number" min="0" step="0.25" value="${t.estimate}"></div>
+      <div><label>Due date</label><input id="tDue" type="date" value="${esc(t.due_date || '')}"></div>
+      <div><label>Labels (comma separated)</label><input id="tLabels" value="${esc(t.labels)}"></div>
+    </div>
+    <div class="dlg-actions"><button class="btn" id="tSave">${id ? 'Save changes' : 'Create ticket'}</button>
+      ${id ? '<a class="btn secondary" href="${esc(t.url)}" target="_blank" rel="noopener" style="margin-left:auto">Open on GitHub ↗</a>' : ''}</div>
+    ${id ? `
+    <h4>Time — ${fmtH(logged)} logged${t.estimate ? ' of ' + fmtH(t.estimate) + ' estimated' : ''}</h4>
+    ${logs.map((l) => `<div class="log"><span style="flex:1"><b>${fmtH(l.hours)}</b> · ${esc(l.member)} · ${esc(l.log_date)}${l.note ? ' · ' + esc(l.note) : ''}</span><button class="x" data-dellog="${l.id}" title="Delete">✕</button></div>`).join('')}
+    <div class="inline"><div><label>Hours</label><input id="lH" type="number" min="0" step="0.25" style="width:80px"></div>
+      <div><label>Date</label><input id="lD" type="date" value="${todayStr()}"></div>
+      <div style="flex:1"><label>Note</label><input id="lN" style="width:100%"></div><button class="btn secondary" id="lAdd">Log time</button></div>
+    <h4>Comments (${comments.length})</h4>
+    ${comments.map((c) => `<div class="comment"><div class="body"><b>${esc(c.user?.login)}</b> <span class="hint">${esc(c.created_at.replace('T', ' ').slice(0, 16))}</span>\n${esc(c.body)}</div><button class="x" data-delc="${c.id}" title="Delete">✕</button></div>`).join('')}
+    <textarea id="cBody" rows="2" placeholder="Write a comment…"></textarea>
+    <div class="dlg-actions"><button class="btn secondary" id="cAdd">Add comment</button></div>` : ''}`;
+  const dlg = $('#dlg'); if (!dlg.open) dlg.showModal();
+  $('#tClose').onclick = () => dlg.close();
+  const afterChange = async () => { await load(true); openTicket(id); };
+  $('#tSave').onclick = async (e) => {
+    e.target.disabled = true;
+    try {
+      await saveTicket(id, { title: $('#tTitle').value, description: $('#tDesc').value, status: $('#tStatus').value, type: $('#tType').value, priority: $('#tPrio').value,
+        assignee_id: $('#tAssignee').value || null, sprint_id: $('#tSprint').value || null, estimate: $('#tEst').value || 0, due_date: $('#tDue').value, labels: $('#tLabels').value });
+      dlg.close(); await load();
+    } catch { e.target.disabled = false; }
+  };
+  if (id) {
+    $('#lAdd').onclick = async () => {
+      const h = Number($('#lH').value); if (!(h > 0)) return toast('Enter the hours spent.');
+      const meta = JSON.stringify({ h, d: $('#lD').value || todayStr(), ...($('#lN').value.trim() ? { n: $('#lN').value.trim() } : {}) });
+      const note = $('#lN').value.trim();
+      try { await gh('POST', `${repoPath()}/issues/${id}/comments`, { body: `⏱ Logged **${h}h** on ${$('#lD').value || todayStr()}${note ? ' — ' + note : ''}\n<!-- tb-time:${meta} -->` }); await afterChange(); } catch {}
+    };
+    $('#cAdd').onclick = async () => {
+      const txt = $('#cBody').value.trim(); if (!txt) return toast('Write something first.');
+      try { await gh('POST', `${repoPath()}/issues/${id}/comments`, { body: txt }); await afterChange(); } catch {}
+    };
+    document.querySelectorAll('[data-dellog],[data-delc]').forEach((b) => (b.onclick = async () => {
+      try { await gh('DELETE', `${repoPath()}/issues/comments/${b.dataset.dellog || b.dataset.delc}`); await afterChange(); } catch {}
+    }));
+  }
+}
+
+// auto refresh so teammates' changes show up
+setInterval(() => { if (!document.hidden && getCfg() && !$('#dlg').open && S.view !== 'team' && $('#main').querySelector('.settings') == null) load(true); }, 30000);
+load();
+</script>
+</body>
+</html>
