@@ -4,104 +4,157 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TicketBoard</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🎫%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M9 3h14a2 2 0 0 1 2 2v22l-9-5-9 5V5a2 2 0 0 1 2-2z%27 fill=%27%23FFCF33%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('tb_theme')||''}catch(e){}</script>
 <style>
   :root {
-    --bg: #f4f5f7; --panel: #fff; --line: #dfe1e6; --text: #172b4d; --muted: #6b778c;
-    --accent: #2563eb; --accent-soft: #e6eefe; --danger: #c9372c;
-    --todo: #6b778c; --in_progress: #2563eb; --review: #b45309; --done: #15803d;
-    --low: #6b778c; --medium: #2563eb; --high: #d97706; --critical: #c9372c;
+    --ground: #E4EBE9; --surface: #F6FAF9; --raise: #FFFFFF; --ink: #14302F; --ink-soft: #587270; --line: #CBD8D5; --wash: #D5E0DD;
+    --accent: #FFCF33; --accent-ink: #14302F; --accent-soft: #FFF0B8;
+    --todo: #8CA09D; --in_progress: #2B6CF0; --review: #E07A1F; --done: #1E9E6A;
+    --low: #8CA09D; --medium: #2B6CF0; --high: #E07A1F; --critical: #D63A2F;
+    --bug-bg: #FBE3E0; --bug-fg: #A7261D; --story-bg: #D5F0E3; --story-fg: #13704A;
+    --muted: var(--ink-soft); --danger: var(--critical);
+    --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Public Sans', system-ui, sans-serif;
+  }
+  [data-theme="dark"] {
+    --ground: #0F2223; --surface: #152C2D; --raise: #1C3839; --ink: #E8F1EF; --ink-soft: #92ADAA; --line: #2B4849; --wash: #1A3536;
+    --accent: #FFCF33; --accent-ink: #14302F; --accent-soft: #433C17;
+    --todo: #6F8986; --in_progress: #5B93FF; --review: #F0993F; --done: #3CC38A; --low: #6F8986; --medium: #5B93FF; --high: #F0993F; --critical: #FF6A5E;
+    --bug-bg: #4A1F1C; --bug-fg: #FF9D94; --story-bg: #16402F; --story-fg: #7EE0B0;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  header { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 10px 20px; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
-  header h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
-  nav { display: flex; gap: 4px; }
-  nav button { background: none; border: 0; padding: 7px 12px; border-radius: 6px; cursor: pointer; font: inherit; color: var(--muted); }
-  nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  body { margin: 0; font: 14.5px/1.5 var(--font-ui); background: var(--ground); color: var(--ink); font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; gap: 22px; padding: 14px 28px; position: sticky; top: 0; z-index: 5; flex-wrap: wrap; background: var(--ground); border-bottom: 1px solid var(--line); }
+  .logo { display: flex; align-items: center; gap: 9px; font: 700 21px var(--font-display); letter-spacing: -.03em; }
+  .logo i { width: 13px; height: 23px; background: var(--accent); border-radius: 3px 3px 3px 10px; display: inline-block; }
+  nav { display: flex; gap: 6px; }
+  nav button { background: none; border: 0; padding: 6px 4px; margin: 0 8px; font: 500 14.5px var(--font-ui); color: var(--ink-soft); cursor: pointer; position: relative; isolation: isolate; }
+  nav button:hover { color: var(--ink); }
+  nav button.active { color: var(--ink); font-weight: 600; }
+  nav button.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: var(--accent); border-radius: 2px; }
   .spacer { flex: 1; }
-  .who { color: var(--muted); font-size: 13px; }
-  main { padding: 20px; max-width: 1400px; margin: 0 auto; }
-  button.btn, .btn { background: var(--accent); color: #fff; border: 0; padding: 7px 14px; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 500; text-decoration: none; display: inline-block; }
-  button.btn.secondary { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
-  button.btn.danger { background: var(--danger); }
-  button.btn.small { padding: 3px 9px; font-size: 12px; }
+  .who { color: var(--ink-soft); font-size: 13px; }
+  .who b { color: var(--ink); }
+  main { padding: 26px 28px 60px; max-width: 1440px; margin: 0 auto; }
+
+  .btn { font: 600 14px var(--font-ui); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer; text-decoration: none; display: inline-block; transition: transform .12s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn.secondary:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .btn.danger { background: var(--critical); color: #fff; }
+  .btn.small { padding: 5px 13px; font-size: 13px; }
   button:disabled { opacity: .55; cursor: wait; }
-  select, input, textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); }
+  select, input, textarea { font: inherit; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--raise); color: var(--ink); }
+  select:hover, input:hover, textarea:hover { border-color: var(--ink-soft); }
   textarea { width: 100%; resize: vertical; }
-  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
-  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); margin-bottom: 4px; }
+  .toolbar { display: flex; gap: 14px; align-items: flex-end; margin-bottom: 18px; flex-wrap: wrap; }
   .toolbar .grow { flex: 1; }
-  .hint { color: var(--muted); font-size: 13px; }
-  a { color: var(--accent); }
+  .hint { color: var(--ink-soft); font-size: 13.5px; }
+  a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
-  .board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 14px; align-items: start; }
-  .col { background: #ebecf0; border-radius: 10px; padding: 10px; min-height: 200px; }
-  .col.over { outline: 2px dashed var(--accent); background: var(--accent-soft); }
-  .col h3 { margin: 2px 4px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; display: flex; justify-content: space-between; color: var(--muted); }
-  .card { background: var(--panel); border-radius: 8px; padding: 10px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(9,30,66,.2); cursor: pointer; border-left: 4px solid var(--medium); }
-  .card.dragging { opacity: .4; }
-  .card .t { font-weight: 500; margin-bottom: 6px; word-break: break-word; }
-  .card .meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-  .p-low { border-left-color: var(--low); } .p-medium { border-left-color: var(--medium); }
-  .p-high { border-left-color: var(--high); } .p-critical { border-left-color: var(--critical); }
-  .tag { background: #eef0f3; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
-  .tag.bug { background: #fde8e6; color: var(--danger); } .tag.story { background: #e3f6e9; color: var(--done); }
-  .tag.overdue { background: #fde8e6; color: var(--danger); }
-  .avatar { background: var(--accent); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; margin-left: auto; flex: none; }
-  .key { color: var(--muted); font-size: 12px; }
+  /* sprint header with one cell per ticket */
+  .hero { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(300px, 2fr); gap: 32px; align-items: end; margin: 4px 0 28px; }
+  .hero h2 { font: 700 clamp(32px, 4.4vw, 52px)/1 var(--font-display); letter-spacing: -.035em; margin: 0 0 10px; }
+  .hero .sub { color: var(--ink-soft); }
+  .ribbon { display: flex; gap: 4px; height: 24px; margin-bottom: 14px; }
+  .ribbon i { flex: 1; max-width: 56px; border-radius: 6px; cursor: pointer; transform-origin: left center; transition: transform .12s; }
+  .ribbon i:hover { transform: scaleY(1.25); }
+  .ribbon.empty { border: 1.5px dashed var(--line); border-radius: 6px; }
+  .ribbon.intro i { animation: fill .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 50ms); }
+  @keyframes fill { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+  .figures { display: flex; gap: 32px; flex-wrap: wrap; }
+  .figures b { display: block; font: 700 24px/1.1 var(--font-display); letter-spacing: -.02em; }
+  .figures span { color: var(--ink-soft); font-size: 13px; }
 
-  .section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 16px; }
-  .section > .head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .section > .head h3 { margin: 0; font-size: 15px; }
-  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #eef0f3; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .badge.active { background: #e3f6e9; color: var(--done); }
-  .row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #f0f1f3; cursor: pointer; }
+  /* board */
+  .board { display: grid; grid-template-columns: repeat(4, minmax(230px, 1fr)); gap: 16px; align-items: start; }
+  .col { background: var(--wash); border-radius: 16px; padding: 12px; min-height: 240px; transition: background .15s; }
+  .col.over { background: var(--accent-soft); outline: 2px dashed var(--ink); outline-offset: -2px; }
+  .col h3 { display: flex; align-items: center; gap: 8px; margin: 3px 4px 13px; font: 600 15px var(--font-ui); }
+  .col h3 .count { margin-left: auto; background: var(--raise); border-radius: 999px; padding: 0 9px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+  .emptycol { color: var(--ink-soft); font-size: 13.5px; padding: 8px 4px; }
+  .card { background: var(--raise); border: 1px solid var(--line); border-radius: 8px; padding: 12px 12px 11px; margin-bottom: 8px; cursor: pointer; transition: border-color .12s, transform .12s; }
+  .card:hover { border-color: var(--ink); transform: translateY(-1px); }
+  .card.dragging { opacity: .35; }
+  .card .t { font-weight: 600; font-size: 15px; line-height: 1.3; margin-bottom: 11px; word-break: break-word; }
+  .card .meta { display: flex; gap: 6px 11px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); }
+  .card .meta b { color: var(--ink); font-weight: 600; }
+  .key { font-weight: 700; color: var(--ink); font-size: 13px; }
+  .tag { display: inline-block; background: var(--wash); border-radius: 999px; padding: 1px 9px; font-size: 12.5px; font-weight: 500; color: var(--ink); }
+  .tag.bug, .tag.overdue { background: var(--bug-bg); color: var(--bug-fg); }
+  .tag.story { background: var(--story-bg); color: var(--story-fg); }
+  .avatar { margin-left: auto; width: 25px; height: 25px; border-radius: 50%; background: var(--ink); color: var(--ground); font: 700 10.5px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .row .avatar { margin-left: 0; }
+
+  /* priority as signal strength */
+  .sig { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; }
+  .sig i { width: 3.5px; background: var(--line); border-radius: 1px; }
+  .sig i:nth-child(1) { height: 4px; } .sig i:nth-child(2) { height: 7px; } .sig i:nth-child(3) { height: 10px; } .sig i:nth-child(4) { height: 13px; }
+  .sig.n1 i:nth-child(-n+1), .sig.n2 i:nth-child(-n+2), .sig.n3 i:nth-child(-n+3) { background: var(--ink); }
+  .sig.n4 i:nth-child(-n+4) { background: var(--critical); }
+
+  /* backlog */
+  .section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 18px; overflow: hidden; }
+  .section > .head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .section > .head h3 { margin: 0; font: 700 19px var(--font-display); letter-spacing: -.02em; }
+  .badge { font-size: 12.5px; font-weight: 600; padding: 1px 10px; border-radius: 999px; background: var(--wash); color: var(--ink-soft); }
+  .badge.active { background: var(--accent); color: var(--accent-ink); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); cursor: pointer; }
   .row:last-child { border-bottom: 0; }
-  .row:hover { background: #fafbfc; }
-  .row .title { flex: 1; word-break: break-word; }
-  .row select { font-size: 12px; padding: 3px 4px; }
-  .empty { padding: 14px; color: var(--muted); }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .row:hover { background: var(--wash); }
+  .row .title { flex: 1; word-break: break-word; font-weight: 500; }
+  .row select { font-size: 13px; padding: 3px 6px; }
+  .empty { padding: 16px 18px; color: var(--ink-soft); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
   .s-todo { background: var(--todo); } .s-in_progress { background: var(--in_progress); } .s-review { background: var(--review); } .s-done { background: var(--done); }
 
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .panel h3 { margin: 0 0 12px; font-size: 14px; }
+  /* reports */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .panel h3 { margin: 0 0 14px; font: 700 18px var(--font-display); letter-spacing: -.02em; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #f0f1f3; }
-  th { font-size: 12px; color: var(--muted); font-weight: 600; }
-  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-  .bar { height: 10px; border-radius: 5px; background: #eef0f3; overflow: hidden; display: flex; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+  td.n, th.n { text-align: right; }
+  .bar { height: 12px; border-radius: 6px; background: var(--wash); overflow: hidden; display: flex; }
   .bar > span { display: block; height: 100%; }
-  .stat { display: flex; gap: 10px; align-items: center; margin: 7px 0; }
-  .stat .label { width: 110px; } .stat .bar { flex: 1; } .stat .val { width: 90px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-  svg text { font-size: 11px; fill: var(--muted); }
+  .stat { display: flex; gap: 12px; align-items: center; margin: 8px 0; }
+  .stat .label { width: 120px; display: flex; align-items: center; gap: 8px; } .stat .bar { flex: 1; } .stat .val { width: 90px; text-align: right; color: var(--ink-soft); }
+  svg text { font-size: 11px; fill: var(--ink-soft); font-family: var(--font-ui); }
 
-  dialog { border: 0; border-radius: 12px; padding: 0; width: min(760px, 96vw); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
-  dialog::backdrop { background: rgba(9,30,66,.5); }
-  .dlg-body { padding: 20px 22px; max-height: 88vh; overflow: auto; }
-  .dlg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+  /* dialog */
+  dialog { border: 0; border-radius: 20px; padding: 0; width: min(780px, 96vw); background: var(--surface); color: var(--ink); box-shadow: 0 24px 70px rgba(8, 28, 28, .45); }
+  dialog::backdrop { background: rgba(10, 32, 32, .6); }
+  .dlg-body { padding: 24px 26px; max-height: 88vh; overflow: auto; }
+  .dlg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
   .dlg-grid select, .dlg-grid input { width: 100%; }
-  .dlg-actions { display: flex; gap: 8px; margin-top: 14px; }
-  .comment, .log { background: #f7f8f9; border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 10px; align-items: flex-start; }
+  .dlg-actions { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
+  .comment, .log { background: var(--wash); border-radius: 10px; padding: 9px 12px; margin: 7px 0; display: flex; gap: 10px; align-items: flex-start; }
   .comment .body { flex: 1; white-space: pre-wrap; word-break: break-word; }
-  .x { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
-  .x:hover { color: var(--danger); }
-  h4 { margin: 18px 0 6px; font-size: 13px; }
-  .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-  .settings { max-width: 640px; margin: 0 auto; }
-  .settings ol { padding-left: 20px; } .settings li { margin-bottom: 6px; }
+  .x { background: none; border: 0; color: var(--ink-soft); cursor: pointer; font-size: 17px; line-height: 1; }
+  .x:hover { color: var(--critical); }
+  h3 { font-family: var(--font-display); }
+  h4 { margin: 22px 0 6px; font: 700 15px var(--font-display); }
+  .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .settings { max-width: 660px; margin: 0 auto; }
+  .settings ol { padding-left: 20px; } .settings li { margin-bottom: 7px; }
   .settings input { width: 100%; }
-  code { background: #eef0f3; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
-  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff; padding: 9px 16px; border-radius: 8px; display: none; z-index: 20; max-width: 90vw; }
-  @media (max-width: 900px) { .board { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
+  code { background: var(--wash); padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+  #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--critical); color: #fff; padding: 10px 18px; border-radius: 10px; display: none; z-index: 20; max-width: 90vw; font-weight: 500; }
+  @media (max-width: 900px) { .board { grid-template-columns: repeat(2, 1fr); } .hero { grid-template-columns: 1fr; gap: 18px; } }
+  @media (max-width: 560px) { .board { grid-template-columns: 1fr; } header { padding: 12px 16px; } main { padding: 18px 14px 50px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>🎫 TicketBoard</h1>
+  <div class="logo"><i></i>ticketboard</div>
   <nav id="nav">
     <button data-view="board">Board</button>
     <button data-view="backlog">Backlog &amp; Sprints</button>
@@ -109,15 +162,18 @@
     <button data-view="team">Team</button>
   </nav>
   <div class="spacer"></div>
+  <span class="who" id="rate" title="GitHub allows 5,000 requests per hour per account"></span>
   <span class="who" id="who"></span>
-  <button class="btn secondary small" id="refresh" title="Reload from GitHub">⟳ Refresh</button>
-  <button class="btn secondary small" id="settingsBtn" title="Connection settings">⚙</button>
+  <button class="btn secondary small" id="themeBtn" title="Switch between light and dark">Light / dark</button>
+  <button class="btn secondary small" id="refresh" title="Reload from GitHub">Refresh</button>
+  <button class="btn secondary small" id="settingsBtn" title="Connection settings">Settings</button>
   <button class="btn" id="newTicket">+ New ticket</button>
 </header>
 <main id="main"></main>
 <dialog id="dlg"><div class="dlg-body" id="dlgBody"></div></dialog>
 <div id="toast"></div>
 
+<script src="config.js"></script>
 <script>
 /* TicketBoard – runs entirely in the browser and stores everything in GitHub:
    Issues = tickets, Milestones = sprints, issue comments = comments and time logs.
@@ -128,6 +184,8 @@ const PRIORITIES = ['low','medium','high','critical'];
 const LABEL_COLORS = { 'status:todo':'6b778c','status:in-progress':'2563eb','status:review':'b45309',
   'type:task':'6b778c','type:bug':'c9372c','type:story':'15803d',
   'priority:low':'9aa5b8','priority:medium':'2563eb','priority:high':'d97706','priority:critical':'c9372c' };
+const TBC = window.TB_CONFIG || {};
+const OAUTH = !!(TBC.clientId && TBC.authUrl && TBC.repo);   // 'Sign in with GitHub' is set up
 const S = { members: [], sprints: [], tickets: [], timelogs: {}, user: null, view: 'board', boardSprint: 'active', boardAssignee: '', reportSprint: '' };
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -142,22 +200,44 @@ const me = () => S.user?.login || '';
 const getCfg = () => { try { return JSON.parse(localStorage.getItem('tb_cfg') || 'null'); } catch { return null; } };
 const repoPath = () => '/repos/' + getCfg().repo;
 
+// GitHub allows 5,000 requests per hour per account. To stay far below that, list requests are
+// "conditional": we send the ETag from the last answer and GitHub replies 304 (free, not counted) when nothing changed.
+const etagCache = new Map();
+const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+function noteRate(res) {
+  const rem = res.headers.get('x-ratelimit-remaining');
+  if (rem === null) return;
+  S.rate = { remaining: Number(rem), reset: Number(res.headers.get('x-ratelimit-reset')) * 1000 };
+  const el = $('#rate');
+  if (el) el.textContent = S.rate.remaining < 1000 ? `${S.rate.remaining} GitHub requests left` : '';
+}
+const isBlocked = () => (S.blockedUntil || 0) > Date.now();
 async function gh(method, path, body) {
   const c = getCfg();
+  if (isBlocked()) { const m = `GitHub rate limit reached. Try again at ${clock(S.blockedUntil)}.`; toast(m); throw new Error(m); }
+  const key = method === 'GET' ? c.token.slice(-8) + path : null, cached = key && etagCache.get(key);
   const res = await fetch((c.api || 'https://api.github.com') + path, {
     method, cache: 'no-store',
-    headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token, 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token, 'X-GitHub-Api-Version': '2022-11-28',
+      ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cached ? { 'If-None-Match': cached.etag } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
+  noteRate(res);
+  if (res.status === 304 && cached) return cached.data;
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     let msg = data.message || res.statusText;
-    if (res.status === 401) msg = 'GitHub rejected the token. Check the connection settings (⚙).';
-    else if (res.status === 403 && res.headers.get('x-ratelimit-remaining') === '0') msg = 'GitHub rate limit reached. Try again in a few minutes.';
-    else if (res.status === 404) msg = 'Not found. Check the repository name and that the token has access to it.';
+    if (res.status === 401) msg = 'GitHub rejected the sign-in. Please sign in again.';
+    else if ((res.status === 403 || res.status === 429) && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.get('retry-after') || /rate limit/i.test(data.message || ''))) {
+      const retry = Number(res.headers.get('retry-after'));
+      S.blockedUntil = retry ? Date.now() + retry * 1000 : Math.max(S.rate?.reset || 0, Date.now() + 60000);
+      msg = `GitHub rate limit reached. Try again at ${clock(S.blockedUntil)}.`;
+    }
+    else if (res.status === 404) msg = 'Not found. You may not have access to this repository yet. Ask the owner to invite you as a collaborator, or check the repository name.';
     toast(msg); throw new Error(msg);
   }
+  const et = res.headers.get('etag'); if (key && et) etagCache.set(key, { etag: et, data });
   return data;
 }
 async function ghAll(path) {
@@ -169,7 +249,7 @@ async function ghAll(path) {
   }
   return out;
 }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 5000); }
+function toast(msg, info) { const t = $('#toast'); t.textContent = msg; t.style.background = info ? 'var(--ink)' : 'var(--critical)'; t.style.color = info ? 'var(--ground)' : '#fff'; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 5000); }
 
 // hidden metadata at the end of issue / milestone text:  <!-- tb:{"est":4} -->
 const META_RE = /\n*<!-- tb:(\{.*?\}) -->\s*$/s;
@@ -199,7 +279,7 @@ function toTicket(i, timelogs, counts) {
     estimate: Number(meta.est) || 0, due_date: meta.due || '',
     labels: names.filter((n) => !/^(status|type|priority):/.test(n)).join(', '),
     logged: logs.reduce((a, l) => a + l.hours, 0), comment_count: counts[i.number] || 0,
-    done_at: i.closed_at, created_at: i.created_at, url: i.html_url,
+    done_at: i.closed_at, created_at: i.created_at, url: i.html_url, node_id: i.node_id,
   };
 }
 function toSprint(m) {
@@ -222,7 +302,7 @@ function parseComments(list) {
 
 let loading = false;
 async function load(silent = false) {
-  if (!getCfg()) return renderSettings();
+  if (!getCfg()) return showAuth();
   if (loading) return; loading = true;
   const btn = $('#refresh'); btn.disabled = true;
   try {
@@ -234,10 +314,10 @@ async function load(silent = false) {
     S.members = members.map((m) => ({ id: m.login, name: m.login }));
     S.sprints = miles.map(toSprint).sort((a, b) => b.id - a.id);
     S.timelogs = timelogs;
-    S.tickets = issues.filter((i) => !i.pull_request).map((i) => toTicket(i, timelogs, counts));
-    $('#who').textContent = '👤 ' + S.user.login + ' · ' + getCfg().repo;
+    S.tickets = issues.filter((i) => !i.pull_request && !(i.state === 'closed' && i.state_reason === 'not_planned')).map((i) => toTicket(i, timelogs, counts));
+    $('#who').innerHTML = '<b>' + esc(S.user.login) + '</b> on ' + esc(getCfg().repo);
     if (!(silent && $('#dlg').open)) render();
-  } catch (e) { if (!silent) { S.user = null; if (/token|Not found/.test(e.message)) renderSettings(); } }
+  } catch (e) { if (!silent) { S.user = null; if (/rejected|Not found/.test(e.message)) { S.authError = e.message; showAuth(); } } }
   finally { loading = false; btn.disabled = false; }
 }
 
@@ -269,43 +349,112 @@ async function saveSprint(id, s) {
   return id ? gh('PATCH', `${repoPath()}/milestones/${id}`, body) : gh('POST', `${repoPath()}/milestones`, body);
 }
 
+// Delete a ticket. GitHub only lets repo admins delete issues (GraphQL). Everyone else
+// removes it from the board by closing it as "not planned".
+async function deleteTicket(id) {
+  const t = S.tickets.find((x) => x.id === id), c = getCfg();
+  try {
+    const res = await fetch((c.api || 'https://api.github.com') + '/graphql', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + c.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: 'mutation($id: ID!) { deleteIssue(input: { issueId: $id }) { clientMutationId } }', variables: { id: t.node_id } }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && !data.errors) return 'deleted';
+  } catch {}
+  await gh('PATCH', `${repoPath()}/issues/${id}`, { state: 'closed', state_reason: 'not_planned' });
+  return 'removed';
+}
+
 // ---------- navigation ----------
-$('#nav').onclick = (e) => { const v = e.target.dataset.view; if (v) { S.view = v; getCfg() ? render() : renderSettings(); } };
-$('#newTicket').onclick = () => (getCfg() ? openTicket(null) : renderSettings());
+$('#nav').onclick = (e) => { const v = e.target.dataset.view; if (v) { S.view = v; getCfg() ? render() : showAuth(); } };
+$('#newTicket').onclick = () => (getCfg() ? openTicket(null) : showAuth());
 $('#refresh').onclick = () => load();
-$('#settingsBtn').onclick = () => renderSettings();
+$('#themeBtn').onclick = () => { const d = document.documentElement; const next = d.dataset.theme === 'dark' ? '' : 'dark'; d.dataset.theme = next; try { localStorage.setItem('tb_theme', next); } catch {} };
+$('#settingsBtn').onclick = () => (OAUTH && getCfg() ? signOut() : renderSettings());
 
 function render() {
+  updateAuthButton();
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.view === S.view));
   ({ board: renderBoard, backlog: renderBacklog, reports: renderReports, team: renderTeam })[S.view]();
 }
 
-// ---------- settings / connect ----------
-function renderSettings() {
+// ---------- sign in / connect ----------
+function updateAuthButton() {
+  const b = $('#settingsBtn');
+  if (OAUTH && getCfg()) { b.textContent = 'Sign out'; b.title = 'Sign out of GitHub on this browser'; }
+  else { b.textContent = 'Settings'; b.title = 'Connection settings'; }
+}
+const showAuth = () => { updateAuthButton(); OAUTH ? renderLogin() : renderSettings(); };
+
+function renderLogin() {
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.remove('active'));
+  $('#main').innerHTML = `<div class="panel settings" style="text-align:center;padding:40px 28px;max-width:520px">
+    <h3 style="font-size:28px;letter-spacing:-.03em;margin-bottom:8px">Sign in to ticketboard</h3>
+    <p class="hint">Use your GitHub account. You also need to be a collaborator on <b>${esc(TBC.repo)}</b>. Ask the owner to invite you if you aren't yet.</p>
+    ${S.authError ? `<p style="color:var(--critical);font-weight:500">${esc(S.authError)}</p>` : ''}
+    <button class="btn" id="ghLogin" style="padding:11px 26px;font-size:15px">Sign in with GitHub</button>
+    <p class="hint" style="margin-top:22px"><a href="#" id="useToken">Use an access token instead</a></p></div>`;
+  $('#ghLogin').onclick = startLogin;
+  $('#useToken').onclick = (e) => { e.preventDefault(); renderSettings(true); };
+}
+function startLogin() {
+  const state = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+  sessionStorage.setItem('tb_state', state);
+  const redirect = location.origin + location.pathname;
+  location.href = `${TBC.authorizeUrl || 'https://github.com/login/oauth/authorize'}?client_id=${encodeURIComponent(TBC.clientId)}&scope=repo&state=${encodeURIComponent(state)}&redirect_uri=${encodeURIComponent(redirect)}`;
+}
+// Runs once on page load: if GitHub sent us back with ?code=..., trade it for a token via the small auth function.
+async function handleOAuthReturn() {
+  const q = new URLSearchParams(location.search), code = q.get('code');
+  if (!code) return;
+  const state = q.get('state'), expected = sessionStorage.getItem('tb_state');
+  history.replaceState(null, '', location.pathname);
+  sessionStorage.removeItem('tb_state');
+  if (!OAUTH || !expected || state !== expected) { S.authError = 'Sign-in could not be verified. Please try again.'; return; }
+  try {
+    const r = await fetch(TBC.authUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, redirect_uri: location.origin + location.pathname }) });
+    const d = await r.json().catch(() => ({}));
+    if (!d.access_token) throw new Error(d.error || 'GitHub did not return a token');
+    localStorage.setItem('tb_cfg', JSON.stringify({ repo: TBC.repo, token: d.access_token, ...(TBC.api ? { api: TBC.api } : {}) }));
+    S.authError = '';
+  } catch (e) { S.authError = 'Sign-in failed: ' + e.message; }
+}
+function signOut() {
+  localStorage.removeItem('tb_cfg'); S.user = null; S.tickets = []; S.members = []; S.sprints = []; S.authError = '';
+  $('#who').textContent = ''; showAuth();
+}
+
+function renderSettings(forceToken) {
   const c = getCfg() || {};
   document.querySelectorAll('#nav button').forEach((b) => b.classList.remove('active'));
-  $('#main').innerHTML = `<div class="panel settings"><h3>Connect to GitHub</h3>
-    <p>TicketBoard keeps all tickets in a GitHub repository (Issues and Milestones), so everyone with access sees the same data. You need a repository and a personal access token:</p>
+  updateAuthButton();
+  if (OAUTH && !forceToken) { // signed in: show account
+    $('#main').innerHTML = `<div class="panel settings" style="max-width:520px"><h3>Account</h3>
+      <p>Signed in${S.user ? ' as <b>' + esc(S.user.login) + '</b>' : ''} to <b>${esc(TBC.repo)}</b>.</p>
+      <div class="dlg-actions"><button class="btn secondary" id="cOff">Sign out</button></div></div>`;
+    $('#cOff').onclick = signOut; return;
+  }
+  $('#main').innerHTML = `<div class="panel settings"><h3>Connect with an access token</h3>
+    <p>ticketboard keeps all tickets in a GitHub repository (Issues and Milestones), so everyone with access sees the same data. You need a repository and a personal access token:</p>
     <ol>
       <li>Create (or pick) a repository for the project's tickets and add your teammates as collaborators.</li>
-      <li>Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a>: choose <b>Only select repositories</b> → your repo, and under <b>Repository permissions</b> set <b>Issues: Read and write</b> (Metadata: Read is added automatically).</li>
-      <li>Every teammate creates their own token the same way, so comments and time logs carry their own name.</li>
+      <li>Create a <a href="https://github.com/settings/tokens/new?scopes=repo&description=ticketboard" target="_blank" rel="noopener">classic token</a> with the <b>repo</b> scope, or a fine-grained token for that repository with <b>Issues: Read and write</b>.</li>
+      <li>Every teammate creates their own token, so comments and time logs carry their own name.</li>
     </ol>
-    <label>Repository (owner/name)</label><input id="cRepo" placeholder="my-team/project-tickets" value="${esc(c.repo || '')}">
-    <label style="margin-top:10px">Personal access token</label><input id="cToken" type="password" placeholder="github_pat_…" value="${esc(c.token || '')}" autocomplete="off">
-    <p class="hint">The token is stored only in this browser (localStorage). Don't use TicketBoard on a shared computer without disconnecting afterwards.</p>
+    <label>Repository (owner/name)</label><input id="cRepo" placeholder="my-team/project-tickets" value="${esc(c.repo || TBC.repo || '')}">
+    <label style="margin-top:10px">Personal access token</label><input id="cToken" type="password" placeholder="ghp_… or github_pat_…" value="${esc(c.token || '')}" autocomplete="off">
+    <p class="hint">The token is stored only in this browser. Don't leave it connected on a shared computer.</p>
     <div class="dlg-actions"><button class="btn" id="cSave">Connect</button>
-      ${c.repo ? '<button class="btn secondary" id="cOff">Disconnect</button>' : ''}</div></div>`;
+      ${c.repo ? '<button class="btn secondary" id="cOff">Disconnect</button>' : ''}
+      ${OAUTH ? '<a href="#" id="backLogin" class="hint" style="margin-left:auto">Back to sign in</a>' : ''}</div></div>`;
   $('#cSave').onclick = async () => {
     const repo = $('#cRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), token = $('#cToken').value.trim();
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return toast('Enter the repository as owner/name and paste your token.');
     localStorage.setItem('tb_cfg', JSON.stringify({ ...c, repo, token })); S.user = null;
-    try {
-      await gh('GET', '/repos/' + repo);
-      S.user = await gh('GET', '/user'); S.view = 'board'; await load();
-    } catch { /* toast already shown */ }
+    try { await gh('GET', '/repos/' + repo); S.user = await gh('GET', '/user'); S.view = 'board'; await load(); } catch { /* toast already shown */ }
   };
-  if (c.repo) $('#cOff').onclick = () => { localStorage.removeItem('tb_cfg'); S.user = null; S.tickets = []; $('#who').textContent = ''; renderSettings(); };
+  if (c.repo) $('#cOff').onclick = signOut;
+  if (OAUTH) $('#backLogin').onclick = (e) => { e.preventDefault(); showAuth(); };
 }
 
 // ---------- ticket helpers ----------
@@ -316,16 +465,21 @@ function sprintOptions(sel, withNone = 'Backlog') {
 const memberOptions = (sel) => '<option value="">Unassigned</option>' + S.members.map((m) => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)}</option>`).join('');
 const isOverdue = (t) => t.due_date && t.status !== 'done' && t.due_date < todayStr();
 
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const sig = (p) => `<span class="sig n${PRIORITIES.indexOf(p) + 1}" title="${p} priority"><i></i><i></i><i></i><i></i></span>`;
+const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 function cardHtml(t) {
-  return `<div class="card p-${t.priority}" draggable="true" data-id="${t.id}">
+  const n = t.comment_count;
+  return `<div class="card" draggable="true" data-id="${t.id}">
     <div class="t">${esc(t.title)}</div>
     <div class="meta">
       <span class="key">#${t.id}</span>
+      ${sig(t.priority)}
       ${t.type !== 'task' ? `<span class="tag ${t.type}">${t.type}</span>` : ''}
       ${t.labels ? t.labels.split(',').map((l) => `<span class="tag">${esc(l.trim())}</span>`).join('') : ''}
-      ${t.due_date ? `<span class="tag ${isOverdue(t) ? 'overdue' : ''}">📅 ${esc(t.due_date)}</span>` : ''}
-      ${t.estimate ? `<span title="logged / estimate">⏱ ${fmtH(t.logged)} / ${fmtH(t.estimate)}</span>` : (t.logged ? `<span>⏱ ${fmtH(t.logged)}</span>` : '')}
-      ${t.comment_count ? `<span>💬 ${t.comment_count}</span>` : ''}
+      ${t.estimate || t.logged ? `<span title="Hours logged of estimate"><b>${fmtH(t.logged)}</b>${t.estimate ? ' of ' + fmtH(t.estimate) : ''}</span>` : ''}
+      ${t.due_date ? `<span class="${isOverdue(t) ? 'tag overdue' : ''}" title="Due date">due ${esc(fmtDate(t.due_date))}</span>` : ''}
+      ${n ? `<span>${n} comment${n > 1 ? 's' : ''}</span>` : ''}
       ${t.assignee ? `<span class="avatar" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>` : ''}
     </div></div>`;
 }
@@ -341,7 +495,29 @@ function renderBoard() {
   const prio = { critical: 0, high: 1, medium: 2, low: 3 };
   list = [...list].sort((a, b) => prio[a.priority] - prio[b.priority] || b.id - a.id);
 
+  const scope = S.boardSprint === 'active' ? active : (S.boardSprint === 'all' ? null : S.sprints.find((x) => String(x.id) === String(S.boardSprint)));
+  const rank = { done: 0, review: 1, in_progress: 2, todo: 3 };
+  const cells = [...list].sort((a, b) => rank[a.status] - rank[b.status] || a.id - b.id);
+  const doneN = list.filter((t) => t.status === 'done').length;
+  const left = list.filter((t) => t.status !== 'done').reduce((a, t) => a + t.estimate, 0);
+  let sub = `${plural(S.tickets.length, 'ticket')} in the project`, days = '';
+  if (scope) {
+    sub = scope.start_date ? `${fmtDate(scope.start_date)} to ${scope.end_date ? fmtDate(scope.end_date) : 'open end'}` : 'No dates set';
+    if (scope.goal) sub += `. Goal: ${scope.goal}`;
+    if (scope.state === 'active' && scope.end_date) {
+      const d = Math.ceil((new Date(scope.end_date + 'T23:59:59') - new Date()) / 864e5);
+      days = `<div><b>${d >= 0 ? d : 0}</b><span>${d === 1 ? 'day' : 'days'} left</span></div>`;
+    }
+  }
+  const intro = !S.introDone; S.introDone = true;
   $('#main').innerHTML = `
+    <section class="hero">
+      <div><h2>${scope ? esc(scope.name) : 'All tickets'}</h2><div class="sub">${esc(sub)}</div></div>
+      <div>
+        <div class="ribbon ${cells.length ? '' : 'empty'} ${intro ? 'intro' : ''}">${cells.map((t, i) => `<i class="s-${t.status}" style="--i:${i}" data-id="${t.id}" title="#${t.id} ${esc(t.title)}"></i>`).join('')}</div>
+        <div class="figures"><div><b>${doneN} of ${list.length}</b><span>tickets done</span></div><div><b>${fmtH(left)}</b><span>estimated work left</span></div>${days}</div>
+      </div>
+    </section>
     <div class="toolbar">
       <div><label>Show</label><select id="fSprint">
         ${active ? `<option value="active" ${S.boardSprint === 'active' ? 'selected' : ''}>Active sprint: ${esc(active.name)}</option>` : ''}
@@ -356,7 +532,7 @@ function renderBoard() {
     <div class="board">
       ${STATUSES.map(([k, label]) => {
         const items = list.filter((t) => t.status === k);
-        return `<div class="col" data-status="${k}"><h3><span><span class="dot s-${k}"></span> ${label}</span><span>${items.length}</span></h3>${items.map(cardHtml).join('')}</div>`;
+        return `<div class="col" data-status="${k}"><h3><span class="dot s-${k}"></span>${label}<span class="count">${items.length}</span></h3>${items.map(cardHtml).join('') || '<div class="emptycol">No tickets. Drop one here.</div>'}</div>`;
       }).join('')}
     </div>`;
   $('#fSprint').onchange = (e) => { S.boardSprint = e.target.value; render(); };
@@ -364,6 +540,7 @@ function renderBoard() {
   bindCards();
 }
 function bindCards() {
+  document.querySelectorAll('.ribbon i').forEach((c) => (c.onclick = () => openTicket(Number(c.dataset.id))));
   document.querySelectorAll('.card').forEach((c) => {
     c.onclick = () => openTicket(Number(c.dataset.id));
     c.ondragstart = (e) => { e.dataTransfer.setData('text/plain', c.dataset.id); c.classList.add('dragging'); };
@@ -391,9 +568,9 @@ function rowHtml(t) {
     <span class="key">#${t.id}</span>
     ${t.type !== 'task' ? `<span class="tag ${t.type}">${t.type}</span>` : ''}
     <span class="title">${esc(t.title)}</span>
-    <span class="tag" style="color:var(--${t.priority})">${t.priority}</span>
+    ${sig(t.priority)}
     ${t.estimate ? `<span class="hint">${fmtH(t.estimate)}</span>` : ''}
-    ${t.assignee ? `<span class="avatar" style="margin-left:0" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>` : ''}
+    ${t.assignee ? `<span class="avatar" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>` : ''}
     <select data-move="${t.id}" title="Move to sprint">${sprintOptions(t.sprint_id)}</select>
   </div>`;
 }
@@ -406,8 +583,10 @@ function renderBacklog() {
     const done = items.filter((t) => t.status === 'done').length;
     return `<div class="section"><div class="head">
         <h3>${esc(s.name)}</h3><span class="badge ${s.state}">${s.state}</span>
-        <span class="hint">${s.start_date ? esc(s.start_date) + ' → ' + esc(s.end_date || '?') : 'no dates set'} · ${items.length} tickets (${done} done) · ${fmtH(est)} est.</span>
-        ${s.goal ? `<span class="hint">· Goal: ${esc(s.goal)}</span>` : ''}
+        <span class="hint">${s.start_date ? fmtDate(s.start_date) + ' to ' + (s.end_date ? fmtDate(s.end_date) : 'open end') : 'No dates set'}</span>
+        <span class="hint">${plural(items.length, 'ticket')}, ${done} done</span>
+        <span class="hint">${fmtH(est)} estimated</span>
+        ${s.goal ? `<span class="hint">Goal: ${esc(s.goal)}</span>` : ''}
         <span class="spacer"></span>
         ${s.state === 'planned' ? `<button class="btn small" data-sprint-act="start" data-id="${s.id}">Start sprint</button>` : ''}
         ${s.state === 'active' ? `<button class="btn small" data-sprint-act="complete" data-id="${s.id}">Complete sprint</button>` : ''}
@@ -419,7 +598,7 @@ function renderBacklog() {
   $('#main').innerHTML = `
     <div class="toolbar"><button class="btn" id="newSprint">+ New sprint</button><span class="hint">Sprints are GitHub Milestones. Completing a sprint sends unfinished tickets back to the backlog.</span></div>
     ${sprints.map(sec).join('')}
-    <div class="section"><div class="head"><h3>Backlog</h3><span class="hint">${backlog.length} tickets · ${fmtH(backlog.reduce((a, t) => a + t.estimate, 0))} est.</span></div>
+    <div class="section"><div class="head"><h3>Backlog</h3><span class="hint">${plural(backlog.length, 'ticket')}</span><span class="hint">${fmtH(backlog.reduce((a, t) => a + t.estimate, 0))} estimated</span></div>
       ${backlog.length ? backlog.map(rowHtml).join('') : '<div class="empty">The backlog is empty. Create a ticket with “+ New ticket”.</div>'}</div>`;
   $('#newSprint').onclick = () => openSprint(null);
   document.querySelectorAll('.row').forEach((r) => (r.onclick = (e) => { if (e.target.tagName !== 'SELECT') openTicket(Number(r.dataset.id)); }));
@@ -512,15 +691,15 @@ function renderReports() {
     <div class="grid2">
       <div class="panel"><h3>Progress by status</h3>
         <div class="bar" style="height:14px;margin-bottom:12px">${STATUSES.map(([k]) => `<span style="width:${(get(k).count / total) * 100}%;background:${colors[k]}"></span>`).join('')}</div>
-        ${STATUSES.map(([k, l]) => `<div class="stat"><span class="label"><span class="dot s-${k}"></span> ${l}</span><span class="val" style="flex:1;text-align:left">${get(k).count} tickets</span><span class="val">${fmtH(get(k).estimate)} est.</span></div>`).join('')}
-        <div class="stat" style="border-top:1px solid var(--line);padding-top:8px"><span class="label"><b>Total</b></span><span class="val" style="flex:1;text-align:left">${count} tickets</span><span class="val" style="width:auto">${fmtH(totalEst)} est. / ${fmtH(totalLogged)} logged</span></div>
+        ${STATUSES.map(([k, l]) => `<div class="stat"><span class="label"><span class="dot s-${k}"></span> ${l}</span><span class="val" style="flex:1;text-align:left">${plural(get(k).count, 'ticket')}</span><span class="val">${fmtH(get(k).estimate)} est.</span></div>`).join('')}
+        <div class="stat" style="border-top:1px solid var(--line);padding-top:8px"><span class="label"><b>Total</b></span><span class="val" style="flex:1;text-align:left">${plural(count, 'ticket')}</span><span class="val" style="width:auto">${fmtH(totalEst)} est. / ${fmtH(totalLogged)} logged</span></div>
       </div>
       <div class="panel"><h3>Burndown (remaining estimate, hours)</h3>${burndownSvg(r.burndown)}</div>
       <div class="panel"><h3>Workload per person</h3>
         <table><tr><th>Member</th><th class="n">Tickets</th><th class="n">Done</th><th class="n">Estimate</th><th class="n">Logged</th></tr>
         ${r.byMember.map((m) => `<tr><td>${esc(m.member)}</td><td class="n">${m.tickets}</td><td class="n">${m.done}</td><td class="n">${fmtH(m.estimate)}</td><td class="n">${fmtH(m.logged)}</td></tr>`).join('') || '<tr><td colspan="5" class="hint">No data yet</td></tr>'}</table></div>
       <div class="panel"><h3>Time tracked</h3>
-        ${r.timeByPerson.length ? (() => { const max = Math.max(...r.timeByPerson.map((x) => x.hours)); return r.timeByPerson.map((x) => `<div class="stat"><span class="label">${esc(x.member)}</span><div class="bar"><span style="width:${(x.hours / max) * 100}%;background:var(--accent)"></span></div><span class="val">${fmtH(x.hours)}</span></div>`).join(''); })() : '<div class="hint">No time logged yet. Open a ticket and use “Log time”.</div>'}
+        ${r.timeByPerson.length ? (() => { const max = Math.max(...r.timeByPerson.map((x) => x.hours)); return r.timeByPerson.map((x) => `<div class="stat"><span class="label">${esc(x.member)}</span><div class="bar"><span style="width:${(x.hours / max) * 100}%;background:var(--ink)"></span></div><span class="val">${fmtH(x.hours)}</span></div>`).join(''); })() : '<div class="hint">No time logged yet. Open a ticket and use “Log time”.</div>'}
         ${r.topTickets.length ? `<h4>Most time spent</h4><table>${r.topTickets.map((t) => `<tr><td><span class="key">#${t.id}</span> ${esc(t.title)}</td><td class="n">${fmtH(t.logged)}${t.estimate ? ' / ' + fmtH(t.estimate) : ''}</td></tr>`).join('')}</table>` : ''}
       </div>
     </div>`;
@@ -535,11 +714,11 @@ function burndownSvg(data) {
   const line = (key) => data.map((d, i) => (d[key] == null ? null : `${x(i).toFixed(1)},${y(d[key]).toFixed(1)}`)).filter(Boolean).join(' ');
   const step = Math.ceil(data.length / 7);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Burndown chart">
-    ${[0, 0.5, 1].map((f) => `<line x1="${p.l}" x2="${W - p.r}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="#e5e7eb"/><text x="${p.l - 6}" y="${y(max * f) + 4}" text-anchor="end">${Math.round(max * f * 10) / 10}</text>`).join('')}
-    <polyline points="${line('ideal')}" fill="none" stroke="#9aa5b8" stroke-width="2" stroke-dasharray="5 4"/>
-    <polyline points="${line('remaining')}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    ${[0, 0.5, 1].map((f) => `<line x1="${p.l}" x2="${W - p.r}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="var(--line)"/><text x="${p.l - 6}" y="${y(max * f) + 4}" text-anchor="end">${Math.round(max * f * 10) / 10}</text>`).join('')}
+    <polyline points="${line('ideal')}" fill="none" stroke="var(--ink-soft)" stroke-width="2" stroke-dasharray="5 4"/>
+    <polyline points="${line('remaining')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
     ${data.map((d, i) => (i % step === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(d.date.slice(5))}</text>` : '')).join('')}
-  </svg><div class="hint"><span style="color:var(--accent)">━</span> actual &nbsp; <span>┅</span> ideal</div>`;
+  </svg><div class="hint">Solid line: actual. Dashed line: ideal.</div>`;
 }
 
 // ---------- team ----------
@@ -580,7 +759,7 @@ async function openTicket(id) {
   const logged = logs.reduce((a, l) => a + l.hours, 0);
   const opts = (list, cur) => list.map((v) => `<option ${v === cur ? 'selected' : ''}>${v}</option>`).join('');
   $('#dlgBody').innerHTML = `
-    <div class="inline" style="justify-content:space-between"><b class="key">${id ? '#' + id + ` · <a href="${esc(t.url)}" target="_blank" rel="noopener">open on GitHub ↗</a>` : 'New ticket'}</b><button class="x" id="tClose" title="Close">✕</button></div>
+    <div class="inline" style="justify-content:space-between"><b class="key">${id ? '#' + id + ` · <a href="${esc(t.url)}" target="_blank" rel="noopener">open on GitHub</a>` : 'New ticket'}</b><button class="x" id="tClose" title="Close">✕</button></div>
     <label style="margin-top:8px">Title</label><input id="tTitle" style="width:100%;font-size:16px;font-weight:600" value="${esc(t.title)}" placeholder="What needs to be done?">
     <label style="margin-top:10px">Description</label><textarea id="tDesc" rows="4">${esc(t.description)}</textarea>
     <div class="dlg-grid">
@@ -594,7 +773,7 @@ async function openTicket(id) {
       <div><label>Labels (comma separated)</label><input id="tLabels" value="${esc(t.labels)}"></div>
     </div>
     <div class="dlg-actions"><button class="btn" id="tSave">${id ? 'Save changes' : 'Create ticket'}</button>
-      ${id ? '<a class="btn secondary" href="${esc(t.url)}" target="_blank" rel="noopener" style="margin-left:auto">Open on GitHub ↗</a>' : ''}</div>
+      ${id ? '<button class="btn danger" id="tDelete" style="margin-left:auto">Delete ticket</button>' : ''}</div>
     ${id ? `
     <h4>Time — ${fmtH(logged)} logged${t.estimate ? ' of ' + fmtH(t.estimate) + ' estimated' : ''}</h4>
     ${logs.map((l) => `<div class="log"><span style="flex:1"><b>${fmtH(l.hours)}</b> · ${esc(l.member)} · ${esc(l.log_date)}${l.note ? ' · ' + esc(l.note) : ''}</span><button class="x" data-dellog="${l.id}" title="Delete">✕</button></div>`).join('')}
@@ -617,6 +796,14 @@ async function openTicket(id) {
     } catch { e.target.disabled = false; }
   };
   if (id) {
+    $('#tDelete').onclick = async () => {
+      if (!confirm(`Delete ticket #${id} "${t.title}"? Its comments and logged time are removed too. This can't be undone.`)) return;
+      try {
+        const r = await deleteTicket(id);
+        if (r === 'removed') toast('Only the repo owner can delete tickets for good. The ticket was removed from the board instead.', true);
+        dlg.close(); await load();
+      } catch {}
+    };
     $('#lAdd').onclick = async () => {
       const h = Number($('#lH').value); if (!(h > 0)) return toast('Enter the hours spent.');
       const meta = JSON.stringify({ h, d: $('#lD').value || todayStr(), ...($('#lN').value.trim() ? { n: $('#lN').value.trim() } : {}) });
@@ -634,8 +821,8 @@ async function openTicket(id) {
 }
 
 // auto refresh so teammates' changes show up
-setInterval(() => { if (!document.hidden && getCfg() && !$('#dlg').open && S.view !== 'team' && $('#main').querySelector('.settings') == null) load(true); }, 30000);
-load();
+setInterval(() => { if (!document.hidden && getCfg() && !isBlocked() && !(S.rate && S.rate.remaining < 300) && !$('#dlg').open && S.view !== 'team' && $('#main').querySelector('.settings') == null) load(true); }, 60000);
+(async () => { await handleOAuthReturn(); load(); })();
 </script>
 </body>
 </html>
